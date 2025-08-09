@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>単語メモ（オフライン）</title>
+  <meta name="theme-color" content="#111827" />
+  <style>
+    :root{
+      --bg: #0b1020;
+      --bg-elev: #121a33;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --brand: #6ee7b7;
+      --brand-2:#60a5fa;
+      --danger:#f87171;
+      --warn:#fbbf24;
+      --ok:#34d399;
+      --card:#0f172a;
+      --border:#243057;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    [data-theme="light"]{
+      --bg:#f8fafc; --bg-elev:#ffffff; --text:#111827; --muted:#6b7280; --brand:#059669; --brand-2:#2563eb; --danger:#dc2626; --warn:#d97706; --ok:#059669; --card:#ffffff; --border:#e5e7eb;
+    }
+    @media (prefers-color-scheme: light){
+      :root{ --bg:#0b1020; }
+    }
+    html,body{height:100%;}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Noto Sans JP, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; -webkit-font-smoothing:antialiased;}
+    *{box-sizing:border-box}
+    a{color:var(--brand-2);text-decoration:none}
+    .app{display:flex;flex-direction:column;min-height:100dvh;padding-bottom:64px;}
+    header{position:sticky;top:0;z-index:10;background:linear-gradient(0deg, rgba(0,0,0,0) 0%, var(--bg) 60%);backdrop-filter:saturate(1.2) blur(6px);}
+    .topbar{display:flex;align-items:center;gap:8px;padding:12px 14px;}
+    .logo{display:flex;align-items:center;gap:8px;font-weight:700}
+    .chip{padding:.2rem .5rem;border:1px solid var(--border);border-radius:999px;font-size:.75rem;color:var(--muted)}
+    .grid{display:grid;gap:12px}
+    .grid.cols-2{grid-template-columns:1fr 1fr}
+    .card{background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.05));color:var(--text);font-weight:600;}
+    .btn:active{transform:translateY(1px)}
+    .btn.full{width:100%}
+    .btn.brand{border-color:transparent;background:linear-gradient(90deg, var(--brand), var(--brand-2));color:#0b1020}
+    .btn.danger{border-color:transparent;background:linear-gradient(90deg, #fda4af, #fb7185);color:#111}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:8px 10px;border-radius:10px;font-weight:600}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field input,.field textarea,.field select{width:100%;padding:12px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+    .field textarea{min-height:76px;resize:vertical}
+    .muted{color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:.35rem;background:rgba(255,255,255,.06);border:1px solid var(--border);padding:.2rem .55rem;border-radius:999px;color:var(--muted);font-size:.8rem}
+    .bottomnav{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(180deg, rgba(0,0,0,0), var(--bg) 25%);padding-bottom:env(safe-area-inset-bottom);}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 12px;}
+    .tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:12px;color:var(--muted)}
+    .tab.active{color:var(--text);background:rgba(255,255,255,.05);border:1px solid var(--border)}
+    main{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 12px 16px}
+    .fc{display:flex;flex-direction:column;gap:10px}
+    .fc .cardface{min-height:140px;border:1px dashed var(--border);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.25rem}
+    .fc .back{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.06))}
+    .actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev)}
+    .row .meta{font-size:.8rem;color:var(--muted)}
+    .searchbar{display:flex;gap:8px}
+    .searchbar input{flex:1}
+    .kpi{display:flex;gap:12px;flex-wrap:wrap}
+    .kpi .box{flex:1;min-width:120px;background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;padding:12px}
+    .kpi .val{font-weight:800;font-size:1.5rem}
+    .flex{display:flex;gap:8px;align-items:center}
+    .space{height:6px}
+    dialog{border:none;border-radius:16px;background:var(--bg-elev);color:var(--text);padding:0;box-shadow:var(--shadow);max-width:92vw}
+    dialog .dlg{padding:14px}
+    dialog::backdrop{background:rgba(0,0,0,.5)}
+    .note{font-size:.85rem;color:var(--muted)}
+    .chipbar{display:flex;gap:6px;flex-wrap:wrap}
+    .sep{height:1px;background:var(--border);margin:8px 0}
+    .nowrap{white-space:nowrap}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="topbar">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20l9-5-9-5-9 5 9 5z"/><path d="M12 12l9-5-9-5-9 5 9 5z"/></svg>
+        単語メモ
+      </div>
+      <span class="chip" id="chipDue">Due 0</span>
+      <span class="chip" id="chipStreak">連続 0日</span>
+      <div style="margin-left:auto" class="flex">
+        <button class="btn small ghost" id="btnTheme" title="テーマ切替">🌓</button>
+        <button class="btn small brand" id="btnStart">学習開始</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view">
+    <!-- 初期ビューはホーム -->
+  </main>
+
+  <nav class="bottomnav" aria-label="bottom navigation">
+    <div class="tabs">
+      <button class="tab active" data-tab="home">🏠<span class="muted" style="font-size:.75rem">ホーム</span></button>
+      <button class="tab" data-tab="study">🧠<span class="muted" style="font-size:.75rem">学習</span></button>
+      <button class="tab" data-tab="add">➕<span class="muted" style="font-size:.75rem">追加</span></button>
+      <button class="tab" data-tab="list">📚<span class="muted" style="font-size:.75rem">一覧</span></button>
+      <button class="tab" data-tab="stats">📈<span class="muted" style="font-size:.75rem">統計</span></button>
+    </div>
+  </nav>
+</div>
+
+<dialog id="dlgEdit"><div class="dlg"></div></dialog>
+<dialog id="dlgImport"><div class="dlg"></div></dialog>
+
+<script>
+(function(){
+  // ===== Utilities =====
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+  const now = () => Date.now();
+  const fmtDate = (ms) => new Date(ms).toLocaleString();
+  const uid = () => ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c=> (c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+  const clamp = (v,min,max)=>Math.min(max,Math.max(min,v));
+  const vibrate = (arr)=>{ try{navigator.vibrate && navigator.vibrate(arr)}catch(e){} };
+  const todayKey = ()=> new Date().toISOString().slice(0,10);
+
+  const storage = {
+    get(k, d){ try{ const v = localStorage.getItem(k); return v? JSON.parse(v): d; }catch(e){ return d } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+  }
+
+  // ===== Settings (localStorage) =====
+  const Settings = {
+    key: 'tw_settings_v1',
+    defaults: {
+      theme: 'auto', // auto | dark | light
+      studyDirection: 'term-to-meaning', // or meaning-to-term
+      typingMode: false,
+      dailyLimit: 50,
+      typingTolerance: 'loose',
+    },
+    get(){ return Object.assign({}, this.defaults, storage.get(this.key, {})) },
+    save(patch){ const s = this.get(); Object.assign(s, patch); storage.set(this.key, s); applyTheme(s.theme); return s; }
+  }
+
+  function applyTheme(mode){
+    const root = document.documentElement;
+    if(mode==='auto'){ root.removeAttribute('data-theme'); }
+    else if(mode==='light'){ root.setAttribute('data-theme','light'); }
+    else{ root.setAttribute('data-theme','dark'); }
+  }
+
+  // ===== IndexedDB Wrapper =====
+  const DB = (function(){
+    const DB_NAME='tw_vocab_db_v1';
+    const STORE='cards';
+    let db;
+    function open(){
+      return new Promise((resolve,reject)=>{
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e)=>{
+          const db = e.target.result;
+          if(!db.objectStoreNames.contains(STORE)){
+            const os = db.createObjectStore(STORE, { keyPath:'id' });
+            os.createIndex('due','srs.due',{unique:false});
+            os.createIndex('createdAt','createdAt',{unique:false});
+          }
+        };
+        req.onsuccess = ()=>{ db=req.result; resolve(); };
+        req.onerror = ()=> reject(req.error);
+      });
+    }
+    function tx(store, mode='readonly'){ return db.transaction(store, mode).objectStore(store); }
+    function getAll(){ return new Promise((res,rej)=>{ const r = tx(STORE).getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }
+    function add(card){ return new Promise((res,rej)=>{ const r = tx(STORE,'readwrite').add(card); r.onsuccess=()=>res(card); r.onerror=()=>rej(r.error); }); }
+    function put(card){ return new Promise((res,rej)=>{ const r = tx(STORE,'readwrite').put(card); r.onsuccess=()=>res(card); r.onerror=()=>rej(r.error); }); }
+    function del(id){ return new Promise((res,rej)=>{ const r = tx(STORE,'readwrite').delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+    function get(id){ return new Promise((res,rej)=>{ const r = tx(STORE).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+    async function queryDue(limit=100, filters={}){
+      const all = await getAll();
+      const t = now();
+      let arr = all.filter(c=>!c.flags?.suspended && (c.srs?.due??0) <= t);
+      if(filters.tag){ arr = arr.filter(c=> (c.tags||[]).includes(filters.tag)); }
+      arr.sort((a,b)=> (a.srs?.due??0) - (b.srs?.due??0));
+      return arr.slice(0, limit);
+    }
+    async function search(text){
+      const q = (text||'').trim().toLowerCase();
+      if(!q) return await getAll();
+      const all = await getAll();
+      return all.filter(c=> [c.term, c.reading, c.meaning, c.note, (c.tags||[]).join(',')].filter(Boolean).join('\n').toLowerCase().includes(q));
+    }
+    return { open, getAll, add, put, del, get, queryDue, search };
+  })();
+
+  // ===== SRS Engine =====
+  const SRS = {
+    defaults(){ return { due: now(), interval: 0, ease: 2.3, reps: 0, lapses: 0 } },
+    rate(card, grade){
+      const s = card.srs || (card.srs = this.defaults());
+      const t = now();
+      const day = 24*60*60*1000;
+      const min = (m)=> m*60*1000;
+      if(grade==='again'){
+        s.lapses++; s.reps++; s.ease = clamp((s.ease||2.3) - 0.15, 1.3, 3.0);
+        s.interval = min(Math.max(3, 3)); // 3分固定
+        s.due = t + s.interval;
+      }else if(grade==='hard'){
+        s.reps++; s.ease = clamp((s.ease||2.3) - 0.05, 1.3, 3.0);
+        s.interval = s.interval ? Math.max(min(10), s.interval * 1.2) : min(10);
+        s.due = t + s.interval;
+      }else{ // good
+        s.reps++; s.ease = clamp((s.ease||2.3) + 0.05, 1.3, 3.0);
+        s.interval = s.interval ? Math.max(day, s.interval * s.ease) : day; // 初回は1日
+        s.due = t + s.interval;
+      }
+      card.stats = card.stats || { correct:0, wrong:0, streak:0 };
+      if(grade==='again') { card.stats.wrong++; card.stats.streak = 0; }
+      else { card.stats.correct++; card.stats.streak = (card.stats.streak||0)+1; }
+      card.updatedAt = t;
+      return card;
+    }
+  }
+
+  // ===== State =====
+  const state = {
+    settings: Settings.get(),
+    queue: [],
+    current: null,
+    counts: { due: 0, total: 0 }
+  }
+
+  // ===== Views =====
+  const view = $('#view');
+
+  function renderHome(){
+    view.innerHTML = `
+      <section class="grid">
+        <div class="card">
+          <div class="kpi">
+            <div class="box"><div class="muted">今日の復習</div><div class="val" id="kpiToday">0</div></div>
+            <div class="box"><div class="muted">到来カード</div><div class="val" id="kpiDue">${state.counts.due}</div></div>
+            <div class="box"><div class="muted">登録語数</div><div class="val" id="kpiTotal">${state.counts.total}</div></div>
+          </div>
+          <div class="space"></div>
+          <div class="grid cols-2">
+            <button class="btn brand full" id="homeStart">すぐ復習</button>
+            <button class="btn full" id="homeAdd">クイック追加</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px">クイック追加</h3>
+          <div class="grid">
+            <div class="field"><label>語</label><input id="qaTerm" placeholder="例: arbitrary" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="field"><label>意味</label><input id="qaMeaning" placeholder="例: 任意の / 恣意的な" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="grid cols-2">
+              <div class="field"><label>タグ</label><input id="qaTags" placeholder="例: 英単語, 法学"></div>
+              <div class="field"><label>重要度</label><select id="qaImp"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+            </div>
+            <button class="btn brand" id="qaSave">追加して続ける</button>
+          </div>
+          <div class="note">Enterで次へ移動 / 追加後に語フィールドへ自動フォーカス</div>
+        </div>
+
+        <div class="card">
+          <div class="flex" style="justify-content:space-between">
+            <div>
+              <div class="muted">設定ダイジェスト</div>
+              <div class="chipbar">
+                <span class="pill">方向: <b>${state.settings.studyDirection==='term-to-meaning'?'語→意味':'意味→語'}</b></span>
+                <span class="pill">タイピング: <b>${state.settings.typingMode?'ON':'OFF'}</b></span>
+                <span class="pill">1日上限: <b>${state.settings.dailyLimit}</b></span>
+              </div>
+            </div>
+            <button class="btn small" data-tab="settings">設定</button>
+          </div>
+        </div>
+      </section>
+    `;
+    $('#qaTerm').focus();
+    $('#qaSave').onclick = saveQuick;
+    $('#homeStart').onclick = ()=> gotoTab('study', true);
+    $('#homeAdd').onclick = ()=> gotoTab('add');
+    $('[data-tab="settings"]').onclick = ()=> renderSettings();
+    // quick add key handling
+    ['qaTerm','qaMeaning','qaTags'].forEach((id,i,arr)=>{
+      const el = $('#'+id);
+      el.addEventListener('keydown', (e)=>{
+        if(e.key==='Enter'){
+          e.preventDefault();
+          if(i< arr.length-1) $('#'+arr[i+1]).focus(); else $('#qaSave').click();
+        }
+      });
+    });
+  }
+
+  function renderStudy(){
+    view.innerHTML = `
+      <section class="fc">
+        <div class="cardface front" id="fcFront">—</div>
+        <div class="cardface back" id="fcBack" hidden>—</div>
+        <div class="actions">
+          <button class="btn" id="btnAgain">Again</button>
+          <button class="btn" id="btnHard">Hard</button>
+          <button class="btn brand" id="btnGood">Good</button>
+        </div>
+        <div class="grid cols-2">
+          <button class="btn" id="btnReveal">答えを表示</button>
+          <button class="btn" id="btnSkip">後で</button>
+        </div>
+        <div class="card">
+          <div class="flex" style="justify-content:space-between;align-items:center">
+            <div class="chipbar">
+              <span class="pill">方向: ${state.settings.studyDirection==='term-to-meaning'?'語→意味':'意味→語'}</span>
+              <span class="pill">タイピング: ${state.settings.typingMode?'ON':'OFF'}</span>
+              <span class="pill">残り: <b id="leftCnt">0</b></span>
+            </div>
+            <button class="btn small" id="btnRebuild">更新</button>
+          </div>
+          <div class="sep"></div>
+          <div id="typingBox" class="grid" ${state.settings.typingMode?'':'hidden'}>
+            <div class="field"><label>解答</label>
+              <input id="answerInput" placeholder="ここに入力" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"/>
+            </div>
+            <button class="btn" id="btnCheck">判定</button>
+          </div>
+        </div>
+      </section>
+    `;
+    $('#btnReveal').onclick = ()=> reveal();
+    $('#btnAgain').onclick = ()=> rate('again');
+    $('#btnHard').onclick = ()=> rate('hard');
+    $('#btnGood').onclick = ()=> rate('good');
+    $('#btnSkip').onclick = ()=> nextCard(true);
+    $('#btnRebuild').onclick = buildQueue;
+    buildQueue();
+  }
+
+  function renderAdd(){
+    view.innerHTML = `
+      <section class="grid">
+        <div class="card">
+          <h3 style="margin:0 0 8px">単語の追加</h3>
+          <div class="grid">
+            <div class="field"><label>語</label><input id="fTerm" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="field"><label>読み</label><input id="fReading" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="field"><label>意味</label><textarea id="fMeaning" placeholder="複数候補は ; で区切る"></textarea></div>
+            <div class="field"><label>例文</label><textarea id="fExamples" placeholder="1行=1例文"></textarea></div>
+            <div class="grid cols-2">
+              <div class="field"><label>タグ（, 区切り）</label><input id="fTags"></div>
+              <div class="field"><label>品詞</label><input id="fPos"></div>
+            </div>
+            <div class="grid cols-2">
+              <div class="field"><label>重要度</label><select id="fImp"><option>1</option><option>2</option><option selected>3</option></select></div>
+              <div class="field"><label>出典URL</label><input id="fSrc"></div>
+            </div>
+            <div class="field"><label>メモ</label><textarea id="fNote"></textarea></div>
+            <div class="grid cols-2">
+              <button class="btn brand" id="fSave">保存</button>
+              <button class="btn" id="fClear">クリア</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+    $('#fTerm').focus();
+    $('#fSave').onclick = async ()=>{
+      const card = readFormToCard();
+      if(!card.term || !card.meaning){ alert('語と意味は必須です'); return; }
+      await DB.add(card); await refreshCounts(); vibrate(20);
+      flash('保存しました');
+      $('#fClear').click(); $('#fTerm').focus();
+    }
+    $('#fClear').onclick = ()=> ['fTerm','fReading','fMeaning','fExamples','fTags','fPos','fImp','fSrc','fNote'].forEach(id=> $('#'+id).value='');
+  }
+
+  function renderList(){
+    view.innerHTML = `
+      <section class="grid">
+        <div class="card">
+          <div class="searchbar">
+            <input id="q" placeholder="検索（語/意味/タグ/メモ）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <button class="btn" id="btnFind">検索</button>
+          </div>
+          <div class="chipbar" style="margin-top:8px">
+            <button class="btn small" id="btnImport">インポート</button>
+            <button class="btn small" id="btnExport">エクスポート</button>
+          </div>
+        </div>
+        <div class="list" id="list"></div>
+      </section>
+    `;
+    $('#btnFind').onclick = doSearch;
+    $('#q').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+    $('#btnExport').onclick = doExport;
+    $('#btnImport').onclick = openImportDialog;
+    doSearch();
+  }
+
+  function renderStats(){
+    view.innerHTML = `
+      <section class="grid">
+        <div class="card">
+          <div class="kpi">
+            <div class="box"><div class="muted">登録語数</div><div class="val" id="stTotal">0</div></div>
+            <div class="box"><div class="muted">到来カード</div><div class="val" id="stDue">0</div></div>
+            <div class="box"><div class="muted">連続日数</div><div class="val" id="stStreak">0</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px">メンテナンス</h3>
+          <div class="grid cols-2">
+            <button class="btn" id="btnBackup">バックアップ（JSON）</button>
+            <button class="btn danger" id="btnWipe">全消去</button>
+          </div>
+          <div class="note">全消去は取り消せません。エクスポートを取ってから実行してください。</div>
+        </div>
+      </section>
+    `;
+    $('#btnWipe').onclick = wipeAll;
+    $('#btnBackup').onclick = doExport;
+    updateKPI();
+  }
+
+  function renderSettings(){
+    view.innerHTML = `
+      <section class="grid">
+        <div class="card">
+          <h3 style="margin:0 0 8px">設定</h3>
+          <div class="grid">
+            <div class="field"><label>テーマ</label>
+              <select id="stTheme">
+                <option value="auto">自動（OSに合わせる）</option>
+                <option value="dark">ダーク</option>
+                <option value="light">ライト</option>
+              </select>
+            </div>
+            <div class="field"><label>学習方向</label>
+              <select id="stDir">
+                <option value="term-to-meaning">語 → 意味</option>
+                <option value="meaning-to-term">意味 → 語</option>
+              </select>
+            </div>
+            <div class="field"><label>タイピングモード</label>
+              <select id="stType">
+                <option value="off">OFF</option>
+                <option value="on">ON</option>
+              </select>
+            </div>
+            <div class="field"><label>1日の上限</label>
+              <input id="stLimit" type="number" min="5" max="500" value="${state.settings.dailyLimit}">
+            </div>
+            <button class="btn brand" id="stSave">保存</button>
+          </div>
+        </div>
+      </section>
+    `;
+    $('#stTheme').value = state.settings.theme;
+    $('#stDir').value = state.settings.studyDirection;
+    $('#stType').value = state.settings.typingMode? 'on':'off';
+    $('#stSave').onclick = ()=>{
+      const s = Settings.save({
+        theme: $('#stTheme').value,
+        studyDirection: $('#stDir').value,
+        typingMode: $('#stType').value==='on',
+        dailyLimit: Math.max(5, Math.min(500, parseInt($('#stLimit').value||50)))
+      });
+      state.settings = s;
+      flash('保存しました');
+    }
+  }
+
+  // ===== Actions =====
+  async function saveQuick(){
+    const term = $('#qaTerm').value.trim();
+    const meaning = $('#qaMeaning').value.trim();
+    if(!term || !meaning){ flash('語と意味は必須です', true); return; }
+    const tags = $('#qaTags').value.split(',').map(s=>s.trim()).filter(Boolean);
+    const imp = parseInt($('#qaImp').value||'1');
+    const card = baseCard({ term, meaning, tags, importance: imp });
+    await DB.add(card);
+    await refreshCounts();
+    $('#qaTerm').value=''; $('#qaMeaning').value=''; // keep tags
+    $('#qaTerm').focus();
+    vibrate([10]); flash('追加しました');
+  }
+
+  function baseCard(p){
+    const t = now();
+    return {
+      id: uid(),
+      term: p.term, reading: p.reading||'', meaning: p.meaning,
+      examples: p.examples||[], tags: p.tags||[], pos: p.pos||'', note: p.note||'', sourceUrl: p.sourceUrl||'',
+      importance: p.importance||1, createdAt: t, updatedAt: t,
+      srs: SRS.defaults(), stats: { correct:0, wrong:0, streak:0 }, flags: { starred:false, suspended:false }
+    };
+  }
+
+  function readFormToCard(){
+    const term = $('#fTerm').value.trim();
+    const reading = $('#fReading').value.trim();
+    const meaning = $('#fMeaning').value.trim();
+    const examples = $('#fExamples').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+    const tags = $('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean);
+    const importance = parseInt($('#fImp').value||'3');
+    const pos = $('#fPos').value.trim();
+    const sourceUrl = $('#fSrc').value.trim();
+    const note = $('#fNote').value.trim();
+    return baseCard({ term, reading, meaning, examples, tags, importance, pos, sourceUrl, note });
+  }
+
+  async function buildQueue(){
+    const due = await DB.queryDue(state.settings.dailyLimit);
+    state.queue = due;
+    updateLeft();
+    if(!state.queue.length){ $('#fcFront').textContent='到来カードはありません'; $('#fcBack').hidden=true; return }
+    nextCard(false);
+  }
+
+  function frontText(card){
+    return state.settings.studyDirection==='term-to-meaning' ? (card.term || '') : (card.meaning || '').split(';')[0];
+  }
+  function backText(card){
+    return state.settings.studyDirection==='term-to-meaning' ? (card.meaning || '') : (card.term || '');
+  }
+
+  function showCard(card, hideBack=true){
+    state.current = card;
+    $('#fcFront').innerHTML = `<div><div style="font-size:1.4rem;font-weight:700">${escapeHtml(frontText(card))}</div>
+      <div class="muted" style="margin-top:6px">タグ: ${(card.tags||[]).join(', ') || '-'}</div></div>`;
+    $('#fcBack').innerHTML = `<div>
+      <div style="font-size:1.15rem">${escapeHtml(backText(card))}</div>
+      ${card.reading? `<div class="muted">読み: ${escapeHtml(card.reading)}</div>`:''}
+      ${card.examples?.length? `<div class="sep"></div><div style="text-align:left"><b>例文</b><ul>${card.examples.map(e=>`<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`:''}
+      ${card.note? `<div class="sep"></div><div style="text-align:left" class="muted">${escapeHtml(card.note)}</div>`:''}
+    </div>`;
+    $('#fcBack').hidden = hideBack;
+    if(state.settings.typingMode){ $('#answerInput').value=''; $('#typingBox').hidden=false; $('#answerInput').focus(); } else { $('#typingBox').hidden=true; }
+  }
+
+  function nextCard(skip=false){
+    if(skip && state.current){ state.queue.push(state.current); }
+    const card = state.queue.shift();
+    updateLeft();
+    if(!card){ $('#fcFront').textContent='学習キューは空です'; $('#fcBack').hidden=true; return; }
+    showCard(card, true);
+  }
+
+  function reveal(){ $('#fcBack').hidden=false; }
+
+  async function rate(grade){
+    if(!state.current){ return }
+    // If typing mode and not revealed, require check
+    if(state.settings.typingMode){
+      const expected = backText(state.current);
+      const input = ($('#answerInput').value||'').trim();
+      const ok = matchAnswer(expected, input, state.settings.typingTolerance);
+      if(!ok && grade==='good'){ grade='hard'; }
+    }
+    SRS.rate(state.current, grade);
+    await DB.put(state.current);
+    bumpTodayCounter();
+    if(grade==='again'){ vibrate([30]); } else if(grade==='hard'){ vibrate([10,40,10]); } else { vibrate([15]); }
+    nextCard(false);
+    refreshCounts();
+  }
+
+  function matchAnswer(expected, input, tol){
+    const norm = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+    const expList = expected.split(';').map(s=>norm(s));
+    const ans = norm(input);
+    return expList.some(e=> e===ans || (tol!=='strict' && (ans.includes(e) || e.includes(ans))));
+  }
+
+  function updateLeft(){ $('#leftCnt').textContent = state.queue.length; }
+
+  async function doSearch(){
+    const q = $('#q').value;
+    const arr = await DB.search(q);
+    $('#list').innerHTML = arr.map(rowHTML).join('') || `<div class="muted">データがありません</div>`;
+    $$('#list .btn.edit').forEach(b=> b.onclick = ()=> openEdit(b.dataset.id));
+    $$('#list .btn.del').forEach(b=> b.onclick = ()=> deleteCard(b.dataset.id));
+  }
+
+  function rowHTML(c){
+    return `<div class="row">
+      <div style="flex:1">
+        <div style="font-weight:700">${escapeHtml(c.term)} <span class="muted">${escapeHtml(c.reading||'')}</span></div>
+        <div>${escapeHtml(c.meaning)}</div>
+        <div class="meta">タグ: ${(c.tags||[]).join(', ')||'-'} ／ 次回: ${fmtDate(c.srs?.due||0)}</div>
+      </div>
+      <div class="flex">
+        <button class="btn small edit" data-id="${c.id}">編集</button>
+        <button class="btn small del" data-id="${c.id}">削除</button>
+      </div>
+    </div>`
+  }
+
+  async function deleteCard(id){
+    if(!confirm('削除しますか？')) return;
+    await DB.del(id); flash('削除しました'); doSearch(); refreshCounts();
+  }
+
+  async function openEdit(id){
+    const c = await DB.get(id);
+    const dlg = $('#dlgEdit');
+    $('.dlg', dlg).innerHTML = `
+      <div class="card" style="border:none;background:transparent">
+        <h3 style="margin:12px 14px 0">編集</h3>
+        <div class="dlg">
+          <div class="grid">
+            <div class="field"><label>語</label><input id="eTerm" value="${escapeAttr(c.term)}"></div>
+            <div class="field"><label>読み</label><input id="eReading" value="${escapeAttr(c.reading||'')}"></div>
+            <div class="field"><label>意味</label><textarea id="eMeaning">${escapeHtml(c.meaning)}</textarea></div>
+            <div class="field"><label>例文</label><textarea id="eExamples">${escapeHtml((c.examples||[]).join('\n'))}</textarea></div>
+            <div class="grid cols-2">
+              <div class="field"><label>タグ</label><input id="eTags" value="${escapeAttr((c.tags||[]).join(','))}"></div>
+              <div class="field"><label>品詞</label><input id="ePos" value="${escapeAttr(c.pos||'')}"></div>
+            </div>
+            <div class="grid cols-2">
+              <div class="field"><label>重要度</label><select id="eImp"><option>1</option><option>2</option><option>3</option></select></div>
+              <div class="field"><label>出典URL</label><input id="eSrc" value="${escapeAttr(c.sourceUrl||'')}"></div>
+            </div>
+            <div class="field"><label>メモ</label><textarea id="eNote">${escapeHtml(c.note||'')}</textarea></div>
+            <div class="grid cols-2">
+              <button class="btn brand" id="eSave">保存</button>
+              <button class="btn" id="eClose">閉じる</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    dlg.showModal();
+    $('#eImp').value = String(c.importance||1);
+    $('#eSave').onclick = async ()=>{
+      c.term = $('#eTerm').value.trim();
+      c.reading = $('#eReading').value.trim();
+      c.meaning = $('#eMeaning').value.trim();
+      c.examples = $('#eExamples').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+      c.tags = $('#eTags').value.split(',').map(s=>s.trim()).filter(Boolean);
+      c.pos = $('#ePos').value.trim();
+      c.importance = parseInt($('#eImp').value||'1');
+      c.sourceUrl = $('#eSrc').value.trim();
+      c.note = $('#eNote').value.trim();
+      c.updatedAt = now();
+      await DB.put(c); dlg.close(); flash('更新しました'); doSearch(); refreshCounts();
+    }
+    $('#eClose').onclick = ()=> dlg.close();
+  }
+
+  function openImportDialog(){
+    const dlg = $('#dlgImport');
+    $('.dlg', dlg).innerHTML = `
+      <div class="card" style="border:none;background:transparent">
+        <h3 style="margin:12px 14px 0">インポート</h3>
+        <div class="dlg">
+          <div class="grid">
+            <div class="field"><label>ファイル（JSON または CSV）</label><input type="file" id="impFile" accept=".json,.csv"></div>
+            <div class="field"><label>貼り付け（JSON/CSV）</label><textarea id="impText" placeholder='[ {"term":"apple","meaning":"りんご"}, ... ]\nまたは CSV: term,meaning,tags'></textarea></div>
+            <div class="grid cols-2">
+              <button class="btn brand" id="impGo">読み込む</button>
+              <button class="btn" id="impClose">閉じる</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    dlg.showModal();
+    $('#impClose').onclick = ()=> dlg.close();
+    $('#impGo').onclick = async ()=>{
+      let text = $('#impText').value.trim();
+      if(!text){ const f = $('#impFile').files[0]; if(!f){ alert('ファイルかテキストを指定'); return } text = await f.text(); }
+      let items=[];
+      try{
+        if(text.trim().startsWith('[')){ items = JSON.parse(text); }
+        else { items = csvToObjects(text); }
+      }catch(e){ alert('形式エラー: '+e.message); return; }
+      let count=0;
+      for(const it of items){
+        if(!it.term || !it.meaning) continue;
+        const c = baseCard({
+          term: it.term, meaning: it.meaning,
+          reading: it.reading||'', examples: it.examples||[],
+          tags: (typeof it.tags==='string'? it.tags.split(',').map(s=>s.trim()).filter(Boolean): (it.tags||[])),
+          importance: parseInt(it.importance||'1'), pos: it.pos||'', sourceUrl: it.sourceUrl||'', note: it.note||''
+        });
+        await DB.add(c); count++;
+      }
+      dlg.close(); flash(count+'件インポートしました'); doSearch(); refreshCounts();
+    }
+  }
+
+  async function doExport(){
+    const arr = await DB.getAll();
+    const data = JSON.stringify(arr, null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'vocab_backup_'+todayKey()+'.json';
+    a.click(); setTimeout(()=> URL.revokeObjectURL(url), 1000);
+  }
+
+  async function wipeAll(){
+    if(!confirm('本当に全データを消去しますか？')) return;
+    // Delete DB
+    const name = 'tw_vocab_db_v1';
+    indexedDB.deleteDatabase(name);
+    // Reset counters
+    storage.set('tw_today', { date: todayKey(), count: 0 });
+    await DB.open(); // reopen empty
+    flash('消去しました'); refreshCounts(); renderList();
+  }
+
+  function csvToObjects(text){
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const headers = lines.shift().split(',').map(s=>s.trim());
+    return lines.map(line=>{
+      const cols = line.split(','); const obj={};
+      headers.forEach((h,i)=> obj[h]= (cols[i]||'').trim());
+      return obj;
+    });
+  }
+
+  // ===== KPI & Counters =====
+  async function refreshCounts(){
+    const all = await DB.getAll();
+    const due = (await DB.queryDue(9999)).length;
+    state.counts.total = all.length; state.counts.due = due;
+    updateKPI();
+  }
+  function updateKPI(){
+    $('#kpiTotal') && ($('#kpiTotal').textContent = state.counts.total);
+    $('#kpiDue') && ($('#kpiDue').textContent = state.counts.due);
+    $('#stTotal') && ($('#stTotal').textContent = state.counts.total);
+    $('#stDue') && ($('#stDue').textContent = state.counts.due);
+    const streak = getStreak();
+    $('#chipDue').textContent = 'Due ' + state.counts.due;
+    $('#chipStreak').textContent = '連続 ' + streak + '日';
+    $('#stStreak') && ($('#stStreak').textContent = streak);
+  }
+  function bumpTodayCounter(){
+    const key = 'tw_today';
+    const cur = storage.get(key, { date: todayKey(), count:0 });
+    if(cur.date !== todayKey()){ storage.set(key, { date: todayKey(), count: 1 }); bumpStreak(); }
+    else { cur.count++; storage.set(key, cur); }
+    $('#kpiToday') && ($('#kpiToday').textContent = storage.get(key, {count:0}).count);
+  }
+  function getStreak(){ return storage.get('tw_streak', { days:0, last: null }).days; }
+  function bumpStreak(){
+    const s = storage.get('tw_streak', { days:0, last:null });
+    const today = todayKey();
+    if(s.last){
+      const y = new Date(s.last); y.setDate(y.getDate()+1); const next = y.toISOString().slice(0,10);
+      if(next===today) s.days++; else s.days=1; // 連続が切れたら1から
+    } else { s.days=1; }
+    s.last = today; storage.set('tw_streak', s);
+    updateKPI();
+  }
+
+  // ===== Helpers =====
+  function flash(msg, isErr){
+    const el = document.createElement('div');
+    el.textContent = msg; el.style.position='fixed'; el.style.left='50%'; el.style.top='12%'; el.style.transform='translateX(-50%)'; el.style.padding='10px 14px'; el.style.border='1px solid var(--border)'; el.style.background=isErr?'#7f1d1d':'var(--bg-elev)'; el.style.color='var(--text)'; el.style.borderRadius='12px'; el.style.boxShadow= 'var(--shadow)'; el.style.zIndex=9999; document.body.appendChild(el); setTimeout(()=> el.remove(), 1800);
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+  function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+  function gotoTab(name, autoStart=false){
+    $$('.tab').forEach(t=> t.classList.toggle('active', t.dataset.tab===name));
+    if(name==='home') renderHome();
+    if(name==='study'){ renderStudy(); if(autoStart) { /* buildQueue inside renderStudy */ } }
+    if(name==='add') renderAdd();
+    if(name==='list') renderList();
+    if(name==='stats') renderStats();
+  }
+
+  // ===== Manifest & Service Worker (single-file friendly) =====
+  function registerManifest(){
+    const manifest = {
+      name: '単語メモ', short_name: '単語メモ', start_url: '.', display:'standalone', background_color:'#0b1020', theme_color:'#111827',
+      icons: [] // 省略（必要なら後でPNGを生成）
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('link'); link.rel='manifest'; link.href=url; document.head.appendChild(link);
+  }
+
+  function registerSW(){
+    if(!('serviceWorker' in navigator)) return;
+    const swCode = `
+      const CACHE = 'tw_vocab_sw_v1';
+      self.addEventListener('install', e=>{ e.waitUntil(caches.open(CACHE).then(c=> c.addAll(['./']))); self.skipWaiting(); });
+      self.addEventListener('activate', e=>{ e.waitUntil(self.clients.claim()); });
+      self.addEventListener('fetch', e=>{
+        const req = e.request;
+        e.respondWith(
+          caches.match(req).then(cached=> cached || fetch(req).then(res=>{ const copy = res.clone(); caches.open(CACHE).then(c=> c.put(req, copy)); return res; }).catch(()=> caches.match('./')))
+        );
+      });
+    `;
+    const blob = new Blob([swCode], {type:'text/javascript'});
+    const url = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(url).catch(()=>{});
+  }
+
+  // ===== Boot =====
+  (async function init(){
+    applyTheme(state.settings.theme);
+    registerManifest(); registerSW();
+    await DB.open();
+    await refreshCounts();
+    renderHome();
+    // Topbar
+    $('#btnStart').onclick = ()=> gotoTab('study', true);
+    $('#btnTheme').onclick = ()=>{
+      const next = state.settings.theme==='dark'?'light': state.settings.theme==='light'?'auto':'dark';
+      Settings.save({ theme: next });
+      flash('テーマ: '+next);
+    };
+    // Tabs
+    $$('.tab').forEach(t=> t.onclick = ()=> gotoTab(t.dataset.tab));
+  })();
+})();
+</script>
+</body>
+</html>
